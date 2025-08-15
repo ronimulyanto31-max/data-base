@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlet Panahan — Aplikasi Lengkap</title>
+  <meta name="description" content="Aplikasi database atlet panahan: profil, kejuaraan, peringkat, ID card & QR scan — satu file HTML siap pakai." />
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#26313e;--text:#e6eef8;--sub:#9fb0c8;--accent:#36c6b7;--accent2:#5b7cff}
+    [data-theme="light"]{--bg:#f4f6fb;--card:#ffffff;--muted:#e6eef7;--text:#0b1220;--sub:#6b7786;--accent:#0ea5a4;--accent2:#3b82f6}
+    *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:1200px;margin:20px auto;padding:16px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 24px rgba(11,18,32,.6)}
+    h1{margin:0;font-size:20px}
+    .toolbar{display:flex;gap:8px;align-items:center}
+    button.btn{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:white;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,.04);color:var(--text)}
+
+    .controls{display:grid;grid-template-columns:1fr 320px;gap:12px;margin-bottom:12px}
+    .filters{background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--muted);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .filters input,.filters select{padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:var(--text)}
+
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent);border:1px solid rgba(255,255,255,.03);padding:0;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .16s,box-shadow .16s}
+    .card:hover{transform:translateY(-6px);box-shadow:0 14px 36px rgba(2,6,23,.5)}
+    .card .photo{height:160px;overflow:hidden}
+    .card img{width:100%;height:100%;object-fit:cover;display:block}
+    .card .meta{padding:12px}
+    .name{font-weight:700}
+    .sub{font-size:13px;color:var(--sub);margin-top:6px}
+    .badges{display:flex;gap:6px;margin-top:8px}
+    .badge{background:rgba(255,255,255,.03);padding:6px 8px;border-radius:999px;font-size:12px}
+
+    .pagination{display:flex;justify-content:center;gap:8px;margin:16px 0}
+
+    dialog[open]{animation:fade .14s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    dialog{border:none;border-radius:12px;padding:0;max-width:900px;width:94%;background:var(--card);color:var(--text)}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid var(--muted)}
+    .modal-body{padding:16px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-grid .field{display:flex;flex-direction:column;gap:6px}
+    input[type=text],input[type=date],select,textarea{padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:var(--text)}
+
+    /* detail panel */
+    .detail{display:grid;grid-template-columns:260px 1fr;gap:12px}
+    .detail .photo-wrap{background:#071021;border-radius:8px;overflow:hidden}
+    .detail img{width:100%;height:100%;object-fit:cover}
+    .info h2{margin:0 0 8px}
+    .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    .kv .item{background:rgba(255,255,255,.02);padding:10px;border-radius:10px}
+    .kv .k{font-size:12px;color:var(--sub)}
+    .kv .v{font-weight:700}
+
+    /* idcard */
+    .idcard{width:320px;height:200px;border-radius:12px;padding:12px;background:linear-gradient(135deg,#0b1220,#081726);color:white;display:flex;gap:10px;align-items:center}
+    .id-left{width:72px;height:96px;background:#fff;border-radius:8px;overflow:hidden}
+
+    /* ranking table */
+    table{width:100%;border-collapse:collapse;background:transparent}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.03)}
+    tr.top1 td{background:linear-gradient(90deg,#ffd70022,transparent)}
+    tr.top2 td{background:linear-gradient(90deg,#c0c0c022,transparent)}
+    tr.top3 td{background:linear-gradient(90deg,#cd7f3222,transparent)}
+
+    @media (max-width:1024px){.grid{grid-template-columns:repeat(3,1fr)}.controls{grid-template-columns:1fr}.detail{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}header{flex-direction:column;align-items:flex-start}.filters{grid-template-columns:1fr}}
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden></div>
+        <div>
+          <h1>Atlet Panahan — Manager</h1>
+          <div style="font-size:13px;color:var(--sub)">Profil, kejuaraan, ID Card & QR Scan</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="btnAdd">+ Tambah Atlet</button>
+        <button class="btn ghost" id="btnRank">Peringkat</button>
+        <button class="btn ghost" id="btnScanner">Buka Scanner</button>
+        <button class="btn ghost" id="btnImport">Impor CSV</button>
+        <button class="btn ghost" id="btnExport">Ekspor CSV</button>
+        <button class="btn ghost" id="btnTheme">Tema</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="filters" role="search">
+        <input id="q" placeholder="Cari nama/klub/kota..." />
+        <select id="filterCountry"></select>
+        <select id="filterDivision"><option value="All">Semua Divisi</option><option>Recurve</option><option>Compound</option><option>Barebow</option><option>Nasional</option></select>
+        <select id="filterGender"><option value="All">Semua</option><option value="Pria">Putra</option><option value="Wanita">Putri</option></select>
+        <select id="sort"><option value="name-asc">Nama A→Z</option><option value="name-desc">Nama Z→A</option><option value="points-desc">Poin tertinggi</option></select>
+        <div style="display:flex;gap:8px;align-items:center"><label style="font-size:13px;color:var(--sub)">Per hal</label><select id="perPage"><option>12</option><option selected>24</option><option>48</option></select></div>
+        <div style="grid-column:1/-1;display:flex;gap:8px"><button class="btn" id="btnExportFiltered">Export Filter</button><button class="btn ghost" id="btnReset">Reset</button></div>
+      </div>
+      <div style="background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--muted);">
+        <div style="font-size:13px;color:var(--sub)">Statistik</div>
+        <div style="margin-top:8px;font-weight:700;font-size:18px" id="statCount">0 Atlet</div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="btnShowAll">Tampilkan Semua</button></div>
+      </div>
+    </div>
+
+    <section class="grid" id="grid"></section>
+    <div id="empty" style="display:none;padding:24px;text-align:center;color:var(--sub)">Tidak ada data.</div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- Modal: Add/Edit Athlete -->
+  <dialog id="modal">
+    <div class="modal-head"><strong id="modalTitle">Tambah Atlet</strong><button class="btn ghost" onclick="closeModal()">✖</button></div>
+    <div class="modal-body">
+      <form id="formAthlete" class="form-grid">
+        <input type="hidden" id="athleteId">
+        <div class="field"><label>Nama Lengkap</label><input id="a_name" type="text" required></div>
+        <div class="field"><label>Negara (ISO3)</label><input id="a_country" type="text" placeholder="IDN"></div>
+        <div class="field"><label>Kota / Daerah</label><input id="a_city" type="text" placeholder="Semarang"></div>
+        <div class="field"><label>Divisi</label><select id="a_division"><option>Recurve</option><option>Compound</option><option>Barebow</option><option>Nasional</option></select></div>
+        <div class="field"><label>Gender</label><select id="a_gender"><option value="Pria">Putra</option><option value="Wanita">Putri</option></select></div>
+        <div class="field"><label>Klub</label><input id="a_club" type="text"></div>
+        <div class="field"><label>Tanggal Lahir</label><input id="a_dob" type="date"></div>
+        <div class="field"><label>Panjang Rentangan Tangan</label><input id="a_armSpan" type="text" placeholder="175 cm"></div>
+        <div class="field"><label>Berat Tarikan Busur</label><input id="a_drawWeight" type="text" placeholder="40 lbs"></div>
+        <div class="field"><label>Tinggi Badan</label><input id="a_height" type="text" placeholder="178 cm"></div>
+        <div class="field"><label>Berat Badan</label><input id="a_weight" type="text" placeholder="70 kg"></div>
+        <div class="field"><label>Bentuk Muka</label><input id="a_faceShape" type="text" placeholder="Oval / Bulat / Kotak"></div>
+        <div class="field"><label>Bentuk Tubuh</label><input id="a_bodyShape" type="text" placeholder="Ektomorfik / Endomorfik / Mesomorfik"></div>
+        <div class="field" style="grid-column:1/-1"><label>Foto (URL atau paste base64)</label><input id="a_photo" type="text" placeholder="https://... or data:image/png;base64,..."></div>
+        <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn ghost" type="button" onclick="closeModal()">Batal</button>
+          <button class="btn" type="submit">Simpan Atlet</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Detail -->
+  <dialog id="detailModal">
+    <div class="modal-head"><strong>Profil Atlet</strong><button class="btn ghost" onclick="closeDetail()">✖</button></div>
+    <div class="modal-body">
+      <div class="detail">
+        <div class="photo-wrap"><img id="d_photo" src="" alt="Foto"></div>
+        <div class="info">
+          <h2 id="d_name"></h2>
+          <div style="color:var(--sub);font-size:13px" id="d_club"></div>
+          <div class="kv" id="d_kv"></div>
+          <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="btnPrintId">Cetak ID Card</button><button class="btn ghost" id="btnAddResult">Tambah Kejuaraan</button><button class="btn ghost" id="btnEditAthlete">Edit</button></div>
+        </div>
+      </div>
+      <hr style="border:none;height:1px;background:var(--muted);margin:12px 0">
+      <div>
+        <h3 style="margin:0 0 8px">Riwayat Kejuaraan</h3>
+        <table id="tblResults"><thead><tr><th>Event</th><th>Tgl</th><th>Divisi</th><th>Pos</th><th>Poin</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Add Result -->
+  <dialog id="resultModal">
+    <div class="modal-head"><strong>Tambah Hasil Kejuaraan</strong><button class="btn ghost" onclick="closeResult()">✖</button></div>
+    <div class="modal-body">
+      <form id="formResult" class="form-grid">
+        <input type="hidden" id="res_athleteId">
+        <div class="field"><label>Nama Event</label><input id="res_event" type="text" required></div>
+        <div class="field"><label>Tanggal</label><input id="res_date" type="date"></div>
+        <div class="field"><label>Divisi</label><select id="res_division"><option>Recurve</option><option>Compound</option><option>Barebow</option><option>Nasional</option></select></div>
+        <div class="field"><label>Posisi</label><input id="res_pos" type="number" min="1" value="1"></div>
+        <div class="field" style="grid-column:1/-1"><label>Keterangan (opsional)</label><textarea id="res_note" rows="2"></textarea></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" type="button" onclick="closeResult()">Batal</button><button class="btn" type="submit">Simpan</button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Ranking -->
+  <dialog id="rankModal">
+    <div class="modal-head"><strong>Peringkat</strong><button class="btn ghost" onclick="closeRank()">✖</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <select id="rankDivision"><option value="All">Semua Divisi</option><option>Recurve</option><option>Compound</option><option>Barebow</option><option>Nasional</option></select>
+        <select id="rankGender"><option value="All">Semua</option><option value="Pria">Putra</option><option value="Wanita">Putri</option></select>
+        <button class="btn" id="btnCalcRank">Hitung</button>
+      </div>
+      <table id="rankTable"><thead><tr><th>No</th><th>Nama</th><th>Divisi</th><th>Gender</th><th>Poin</th></tr></thead><tbody></tbody></table>
+    </div>
+  </dialog>
+
+  <!-- Scanner page (single-file modal) -->
+  <dialog id="scannerModal">
+    <div class="modal-head"><strong>Scanner QR (Gunakan kamera)</strong><button class="btn ghost" onclick="closeScanner()">✖</button></div>
+    <div class="modal-body">
+      <div id="scannerArea" style="min-height:240px;background:rgba(255,255,255,.02);display:grid;place-items:center;border-radius:8px"></div>
+      <div style="margin-top:8px;color:var(--sub);font-size:13px">Note: Jika kamera tidak tersedia, gunakan fitur upload gambar QR.</div>
+      <div style="margin-top:8px;display:flex;gap:8px"><input type="file" id="qrFile" accept="image/*"><button class="btn" id="btnUseFile">Scan File</button></div>
+    </div>
+  </dialog>
+
+  <script>
+  // ====== Utilities ======
+  const $ = (s,root=document)=>root.querySelector(s);
+  const $$ = (s,root=document)=>Array.from(root.querySelectorAll(s));
+  const STORAGE = 'archery_manager_v1';
+
+  // ====== Seed data ======
+  const seed = { athletes: [
+    {id: crypto.randomUUID(), name:'Rama Aditya', country:'IDN', city:'Semarang', division:'Recurve', gender:'Pria', club:'Panahan Semarang', dob:'2003-05-12', armSpan:'175 cm', drawWeight:'40 lbs', height:'178 cm', weight:'70 kg', faceShape:'Oval', bodyShape:'Mesomorfik', photo:'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?q=80&w=800&auto=format&fit=crop', results: []},
+    {id: crypto.randomUUID(), name:'Sinta Dewi', country:'IDN', city:'Surabaya', division:'Compound', gender:'Wanita', club:'Banteng Archery', dob:'2001-11-20', armSpan:'165 cm', drawWeight:'35 lbs', height:'165 cm', weight:'55 kg', faceShape:'Bulat', bodyShape:'Ektomorfik', photo:'https://images.unsplash.com/photo-1544717304-a2db4a7b16ee?q=80&w=800&auto=format&fit=crop', results: []}
+  ], scoring: {1:100,2:80,3:65,4:50,5:40,6:30,7:20,8:10}, settings:{} };
+
+  let store = JSON.parse(localStorage.getItem(STORAGE) || 'null') || seed;
+  function save(){ localStorage.setItem(STORAGE, JSON.stringify(store)); }
+
+  // ====== Init filters & controls =====
+  const COUNTRIES = ['All','IDN','MAS','SGP','THA','VIE','PHL','CHN','JPN','KOR','IND','AUS','NZL','USA','GBR','FRA','GER'];
+  function init(){
+    const cSel = $('#filterCountry'); cSel.innerHTML = COUNTRIES.map(c=>`<option value="${c}">${c}</option>`).join('');
+    $('#btnAdd').onclick = ()=>openModal();
+    $('#btnRank').onclick = ()=>openRank();
+    $('#btnScanner').onclick = ()=>openScanner();
+    $('#btnExport').onclick = ()=>exportAllCSV();
+    $('#btnImport').onclick = ()=>importCSV();
+    $('#btnTheme').onclick = ()=>{ document.body.dataset.theme = document.body.dataset.theme === 'light' ? 'dark' : 'light'; };
+    $('#btnExportFiltered').onclick = ()=>exportFiltered();
+    $('#btnReset').onclick = ()=>{ if(confirm('Reset data ke contoh?')){ store = JSON.parse(JSON.stringify(seed)); save(); render(); }};
+
+    ['q','filterCountry','filterDivision','filterGender','sort','perPage'].forEach(id=>{ const el=$('#'+id); if(el) el.addEventListener('input',()=>{ state[id]= (id==='perPage')? +el.value : el.value; state.page=1; render(); }); });
+
+    $('#formAthlete').addEventListener('submit', handleSaveAthlete);
+    $('#formResult').addEventListener('submit', handleSaveResult);
+    $('#btnAddResult').onclick = ()=> openResultModal();
+    $('#btnPrintId').onclick = ()=> printIdCard(currentDetailId);
+    $('#btnEditAthlete').onclick = ()=> { closeDetail(); const a = findAthlete(currentDetailId); openModal(a); };
+
+    // scanner
+    $('#btnUseFile').onclick = ()=> scanFile();
+
+    render();
+  }
+
+  // ====== State & rendering =====
+  const state = { q:'', filterCountry:'All', filterDivision:'All', filterGender:'All', sort:'name-asc', perPage:24, page:1 };
+
+  function allAthletes(){ return store.athletes; }
+
+  function filtered(){
+    let rows = allAthletes().slice();
+    if(state.q){ const q=state.q.toLowerCase(); rows=rows.filter(r=>[r.name,r.club,r.city,r.country].join(' ').toLowerCase().includes(q)); }
+    if(state.filterCountry&&state.filterCountry!=='All') rows=rows.filter(r=>r.country===state.filterCountry);
+    if(state.filterDivision&&state.filterDivision!=='All') rows=rows.filter(r=>r.division===state.filterDivision);
+    if(state.filterGender&&state.filterGender!=='All') rows=rows.filter(r=>r.gender===state.filterGender);
+    if(state.sort==='name-asc') rows.sort((a,b)=>a.name.localeCompare(b.name));
+    if(state.sort==='name-desc') rows.sort((a,b)=>b.name.localeCompare(a.name));
+    if(state.sort==='points-desc') rows.sort((a,b)=>calcPoints(b)-calcPoints(a));
+    return rows;
+  }
+
+  function paginate(rows){ const total=rows.length, per=state.perPage, pages=Math.max(1,Math.ceil(total/per)); const page=Math.min(state.page,pages); const start=(page-1)*per,end=start+per; return {page,pages,total,rows:rows.slice(start,end)} }
+
+  function render(){ const rows = filtered(); const {page,pages,total,rows:pageRows}=paginate(rows); $('#statCount').textContent = total + ' Atlet'; const g = $('#grid'); g.innerHTML = pageRows.map(rCard).join(''); $('#empty').style.display = total? 'none':'block'; renderPagination(page,pages); }
+
+  function rCard(a){ const age = a.dob? Math.floor((Date.now()-new Date(a.dob))/31557600000):'-'; const daerah = [a.city,a.country].filter(Boolean).join(', '); return `\n    <article class="card" onclick='openDetail("${a.id}")'>\n      <div class="photo"><img src="${a.photo||''}" alt="${a.name}"></div>\n      <div class="meta"><div class="name">${a.name}</div><div class="sub">${daerah} ${a.club? '• '+a.club:''}</div><div class="badges"><div class="badge">${a.division}</div><div class="badge">${a.gender}</div><div class="badge">${age!=='-'?age+' th':''}</div></div></div>\n    </article>` }
+
+  function renderPagination(page,pages){ const nav=$('#pagination'); let html=''; html += `<button class="btn ghost" ${page===1?'disabled':''} onclick="goto(1)">⏮</button>`; html += `<button class="btn ghost" ${page===1?'disabled':''} onclick="goto(${Math.max(1,page-1)})">◀</button>`; const win=5; const start=Math.max(1,page-Math.floor(win/2)); const end=Math.min(pages,start+win-1); for(let p=start;p<=end;p++) html+=`<button class="btn ghost" ${p===page?'disabled':''} onclick="goto(${p})">${p}</button>`; html+=`<button class="btn ghost" ${page===pages?'disabled':''} onclick="goto(${Math.min(pages,page+1)})">▶</button>`; html+=`<button class="btn ghost" ${page===pages?'disabled':''} onclick="goto(${pages})">⏭</button>`; nav.innerHTML = html; }
+  function goto(p){ state.page=p; render(); }
+
+  // ====== CRUD Athlete ======
+  function openModal(data){
+    $('#modalTitle').textContent = data? 'Edit Atlet':'Tambah Atlet';
+    $('#athleteId').value = data?.id||'';
+    $('#a_name').value=data?.name||'';
+    $('#a_country').value=data?.country||'';
+    $('#a_city').value=data?.city||'';
+    $('#a_division').value=data?.division||'Recurve';
+    $('#a_gender').value=data?.gender||'Pria';
+    $('#a_club').value=data?.club||'';
+    $('#a_dob').value=data?.dob||'';
+    $('#a_armSpan').value=data?.armSpan||'';
+    $('#a_drawWeight').value=data?.drawWeight||'';
+    $('#a_height').value=data?.height||'';
+    $('#a_weight').value=data?.weight||'';
+    $('#a_faceShape').value=data?.faceShape||'';
+    $('#a_bodyShape').value=data?.bodyShape||'';
+    $('#a_photo').value=data?.photo||'';
+    $('#modal').showModal();
+  }
+  function closeModal(){ $('#modal').close(); }
+
+  function handleSaveAthlete(e){ e.preventDefault(); const id=$('#athleteId').value||crypto.randomUUID(); const obj={ id, name:$('#a_name').value.trim(), country:$('#a_country').value.trim(), city:$('#a_city').value.trim(), division:$('#a_division').value, gender:$('#a_gender').value, club:$('#a_club').value.trim(), dob:$('#a_dob').value||null, armSpan:$('#a_armSpan').value.trim(), drawWeight:$('#a_drawWeight').value.trim(), height:$('#a_height').value.trim(), weight:$('#a_weight').value.trim(), faceShape:$('#a_faceShape').value.trim(), bodyShape:$('#a_bodyShape').value.trim(), photo:$('#a_photo').value.trim(), results:[] };
+    const idx = store.athletes.findIndex(x=>x.id===id);
+    if(idx>-1){ // preserve existing results
+      obj.results = store.athletes[idx].results || [];
+      store.athletes[idx] = {...store.athletes[idx], ...obj};
+    } else {
+      store.athletes.unshift(obj);
+    }
+    save(); closeModal(); render(); }
+
+  function findAthlete(id){ return store.athletes.find(x=>x.id===id); }
+
+  // ====== Detail modal + results ======
+  let currentDetailId = null;
+  function openDetail(id){ const a=findAthlete(id); if(!a) return; currentDetailId=id; $('#d_photo').src=a.photo||''; $('#d_name').textContent=a.name; $('#d_club').textContent = a.club? a.club + ' • ' + [a.city,a.country].filter(Boolean).join(', '): [a.city,a.country].filter(Boolean).join(', ');
+    const age = a.dob? Math.floor((Date.now()-new Date(a.dob))/31557600000) + ' tahun':'-'; const items = [ ['Daerah', [a.city,a.country].filter(Boolean).join(', ')||'-'], ['Usia', age], ['Panjang Rentangan', a.armSpan||'-'], ['Berat Tarikan', a.drawWeight||'-'], ['Tinggi', a.height||'-'], ['Berat', a.weight||'-'], ['Bentuk Muka', a.faceShape||'-'], ['Bentuk Tubuh', a.bodyShape||'-'] ]; $('#d_kv').innerHTML = items.map(it=>`<div class="item"><div class="k">${it[0]}</div><div class="v">${it[1]}</div></div>`).join('');
+    // render results
+    const tb = $('#tblResults tbody'); tb.innerHTML = (a.results||[]).map((r,idx)=>`<tr><td>${r.event}</td><td>${r.date||''}</td><td>${r.division}</td><td>${r.pos}</td><td>${r.points||calcPointsFromPos(r.pos)}</td><td><button class="btn ghost" onclick='delResult("${a.id}",${idx})'>Hapus</button></td></tr>`).join(''); $('#detailModal').showModal(); }
+  function closeDetail(){ $('#detailModal').close(); }
+
+  // ====== Results CRUD ======
+  function openResultModal(athleteId){ if(currentDetailId) $('#res_athleteId').value = currentDetailId; else $('#res_athleteId').value = '' ; $('#formResult').reset(); $('#resultModal').showModal(); }
+  function closeResult(){ $('#resultModal').close(); }
+  function handleSaveResult(e){ e.preventDefault(); const aid = $('#res_athleteId').value; if(!aid) return alert('Tidak ada atlet terpilih'); const a = findAthlete(aid); if(!a) return; const res={ event:$('#res_event').value, date:$('#res_date').value, division:$('#res_division').value, pos: +$('#res_pos').value, note:$('#res_note').value, points: calcPointsFromPos(+$('#res_pos').value) }; a.results = a.results||[]; a.results.push(res); save(); closeResult(); openDetail(aid); }
+  function delResult(aid,idx){ if(!confirm('Hapus hasil?')) return; const a=findAthlete(aid); if(!a) return; a.results.splice(idx,1); save(); openDetail(aid); }
+
+  // ====== Scoring & Ranking ======
+  function calcPointsFromPos(pos){ return store.scoring[pos] || 0; }
+  function calcPoints(ath){ return (ath.results||[]).reduce((s,r)=>s + (r.points || calcPointsFromPos(r.pos)),0); }
+
+  function openRank(){ $('#rankModal').showModal(); }
+  $('#btnCalcRank').onclick = ()=>{
+    const div = $('#rankDivision').value; const gen = $('#rankGender').value; let rows = allAthletes().slice(); if(div!=='All') rows = rows.filter(r=>r.division===div); if(gen!=='All') rows = rows.filter(r=>r.gender===gen); const ranked = rows.map(r=>({id:r.id,name:r.name,division:r.division,gender:r.gender,points:calcPoints(r)})).sort((a,b)=>b.points-a.points);
+    const tb = $('#rankTable tbody'); tb.innerHTML = ranked.map((r,i)=>`<tr class="${i===0?'top1':i===1?'top2':i===2?'top3':''}"><td>${i+1}</td><td>${r.name}</td><td>${r.division}</td><td>${r.gender}</td><td>${r.points}</td></tr>`).join(''); };
+  function closeRank(){ $('#rankModal').close(); }
+
+  // ====== ID Card & QR generation ======
+  // We'll use a lightweight QR library via data URI if available; fallback to text ID
+  function printIdCard(id){ const a=findAthlete(id); if(!a) return alert('Atlet tidak ditemukan'); const qrText = 'athlete:'+a.id; // generate QR using canvas + QRCode library if present
+    const popup = window.open('','_blank');
+    const html = `
+      <html><head><title>ID ${a.name}</title><style>body{font-family:Arial;margin:0;padding:12px} .card{width:320px;height:200px;border:1px solid #ccc;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center} .photo{width:80px;height:100px;background:#eee;overflow:hidden} .photo img{width:100%;height:100%;object-fit:cover} .meta{flex:1} .qr{width:80px;height:80px}</style></head><body><div class="card"><div class="photo"><img src="${a.photo||''}"/></div><div class="meta"><h3 style="margin:0">${a.name}</h3><div style="font-size:12px;color:#666">${a.club||''}</div><div style="margin-top:8px">${[a.city,a.country].filter(Boolean).join(', ')}</div><div style="margin-top:6px;font-size:12px;color:#333">Bentuk Muka: ${a.faceShape||'-'} | Bentuk Tubuh: ${a.bodyShape||'-'}</div></div><div class="qr" id="qrcode"></div></div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+      <script>new QRCode(document.getElementById('qrcode'),{text:${JSON.stringify(qrText)},width:80,height:80}); setTimeout(()=>window.print(),600);<\/script>
+      </body></html>`;
+    popup.document.open(); popup.document.write(html); popup.document.close(); }
+
+  // ====== CSV Export/Import ======
+  function exportAllCSV(){ const headers=['id','name','country','city','division','gender','club','dob','armSpan','drawWeight','height','weight','faceShape','bodyShape','photo','results']; const rows = store.athletes.map(a=>headers.map(h=>`"${String(a[h]??'').replaceAll('"','""')}"`).join(',')); const csv = [headers.join(',')].concat(rows).join('\n'); downloadBlob(csv,'atlet_all.csv'); }
+  function exportFiltered(){ const rows = filtered(); const headers=['id','name','country','city','division','gender','club','dob','armSpan','drawWeight','height','weight','faceShape','bodyShape','photo','results']; const csv = [headers.join(',')].concat(rows.map(a=>headers.map(h=>`"${String(a[h]??'').replaceAll('"','""')}"`).join(','))).join('\n'); downloadBlob(csv,'atlet_filtered.csv'); }
+  function downloadBlob(text,fn){ const b=new Blob([text],{type:'text/csv'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=fn; a.click(); URL.revokeObjectURL(u); }
+  function importCSV(){ alert('Fitur impor CSV: silakan seret file CSV ke prompt selanjutnya'); const inp=document.createElement('input'); inp.type='file'; inp.accept='.csv'; inp.onchange = ()=>{ const f=inp.files[0]; const r=new FileReader(); r.onload = ()=>{ parseImportedCSV(r.result); }; r.readAsText(f); }; inp.click(); }
+  function parseImportedCSV(text){ try{ const lines=text.split(/\r?\n/).filter(Boolean); const headers = lines.shift().split(',').map(h=>h.replaceAll('"','').trim()); const rows = lines.map(l=>{ const cols = l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/); const obj={}; headers.forEach((h,i)=>{ obj[h]=cols[i]?.replaceAll('"','')||''}); return obj }); rows.forEach(r=>{ const id = r.id||crypto.randomUUID(); let results = []; try{ results = JSON.parse(r.results||'[]') }catch(e){ results = []; } store.athletes.push({ id, name:r.name, country:r.country, city:r.city, division:r.division, gender:r.gender, club:r.club, dob:r.dob, armSpan:r.armSpan, drawWeight:r.drawWeight, height:r.height, weight:r.weight, faceShape:r.faceShape, bodyShape:r.bodyShape, photo:r.photo, results }); }); save(); render(); alert('Impor selesai'); }catch(e){ alert('Gagal impor: '+e.message) } }
+
+  // ====== Simple QR Scanner using BarcodeDetector (fallback to file + jsQR if needed) ======
+  let detector=null;
+  async function openScanner(){ $('#scannerModal').showModal(); const el = $('#scannerArea'); el.innerHTML = '<video id="v" autoplay playsinline style="max-width:100%;border-radius:8px"></video>'; const video = $('#v');
+    try{
+      if('BarcodeDetector' in window){ detector = new BarcodeDetector({formats: ['qr_code']}); const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); video.srcObject = stream; video.play(); scanLoop(video,detector); }
+      else { el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--sub)">Scanner tidak didukung di browser ini. Gunakan "Upload File" untuk memindai QR dari gambar.</div>'; }
+    }catch(err){ el.innerHTML = '<div style="padding:12px;color:var(--sub)">Tidak bisa mengakses kamera: '+err.message+'</div>'; }
+  }
+  function closeScanner(){ const v = $('#scannerArea video'); if(v && v.srcObject){ v.srcObject.getTracks().forEach(t=>t.stop()); } $('#scannerModal').close(); }
+  async function scanLoop(video,det){ try{ if(video.readyState>=2){ const bitmap = await createImageBitmap(video); const codes = await det.detect(bitmap); if(codes && codes.length){ handleScanned(codes[0].rawValue || codes[0].rawText); return; } } requestAnimationFrame(()=>scanLoop(video,det)); }catch(e){ console.error(e); requestAnimationFrame(()=>scanLoop(video,det)); } }
+  function handleScanned(text){ // expected 'athlete:ID' or simple ID
+    let id = text; if(text.startsWith('athlete:')) id = text.split(':')[1]; const a = findAthlete(id); if(a){ closeScanner(); openDetail(a.id); } else { alert('Atlet dengan ID ini tidak ditemukan: '+id); } }
+  function scanFile(){ const f = $('#qrFile').files[0]; if(!f) return alert('Pilih file QR'); const r = new FileReader(); r.onload = ()=>{ try{ if('BarcodeDetector' in window){ const localDetector = new BarcodeDetector({formats:['qr_code']}); createImageBitmap(f).then(img=> localDetector.detect(img).then(codes=>{ if(codes.length) handleScanned(codes[0].rawValue||codes[0].rawText); else alert('QR tidak terbaca'); })).catch(err=>{ alert('Gagal memproses gambar: '+err.message); }); } else { alert('Browser tidak mendukung deteksi otomatis. Mohon gunakan browser Chrome/Edge baru.') } }catch(e){ alert('Gagal scan: '+e.message) } }; r.readAsDataURL(f); }
+
+  // ====== Helper ======
+  window.openAthleteById = function(id){ const a = findAthlete(id); if(a) openDetail(a.id); }
+
+  // ====== Boot ======
+  init();
+  render();
+  </script>
+</body>
+</html>
